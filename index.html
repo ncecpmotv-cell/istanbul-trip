@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إسطنبول · ويكند يومين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Cairo:wght@600;700;800;900&family=Readex+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root{--bg:#070a10;--bg2:#0d1222;--ink:#f2f3f9;--muted:#7c86a6;--line:rgba(255,255,255,.06);--gold:#d4a853;--gold2:#b8860b;--ember:#e8753a;--teal:#2dd4bf;--navy:#1e3a5f;--sky:#60a5fa;--glass:rgba(255,255,255,.04);--glass-hi:rgba(255,255,255,.1);--radius:20px;--gap:24px}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:auto}
+  body{background:var(--bg);color:var(--ink);font-family:'Tajawal',sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased;line-height:1.7}
+  body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .progress{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--ember),var(--gold),var(--teal));transform-origin:right;transform:scaleX(0);z-index:10000;pointer-events:none}
+  .topnav{position:fixed;top:0;left:0;right:0;z-index:9000;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);background:rgba(7,10,16,.6);border-bottom:1px solid var(--line)}
+  .topnav .logo{font-family:'Cairo',sans-serif;font-weight:800;font-size:1.3rem;color:var(--ember);letter-spacing:-.02em}
+  .topnav .logo span{color:var(--ink)}
+  .topnav a{color:var(--muted);text-decoration:none;font-size:.88rem;font-weight:500;margin-inline-start:20px;transition:color .3s}
+  .topnav a:hover{color:var(--ember)}
+  #map-hero{height:70vh;width:100%;position:relative;z-index:1;filter:brightness(.7) saturate(.8)}
+  .map-overlay{position:absolute;top:0;left:0;right:0;z-index:2;text-align:center;padding:90px 24px 0;pointer-events:none;background:linear-gradient(180deg,rgba(7,10,16,.85) 0%,transparent 60%)}
+  .map-overlay .badge{display:inline-block;font-size:13px;letter-spacing:.4em;color:var(--ember);padding:8px 20px;border:1px solid rgba(232,117,58,.3);border-radius:999px;backdrop-filter:blur(8px);background:rgba(232,117,58,.06)}
+  .map-overlay h1{font-family:'Cairo',sans-serif;font-weight:900;font-size:clamp(2.6rem,10vw,8rem);line-height:.85;letter-spacing:-.03em;margin:14px 0 6px}
+  .map-overlay h1 .accent{color:var(--ember)}
+  .map-overlay .sub{font-size:clamp(.9rem,1.8vw,1.1rem);color:var(--muted);font-weight:500}
+  .map-legend{position:absolute;bottom:20px;left:20px;z-index:2;display:flex;gap:14px;flex-wrap:wrap;background:rgba(7,10,16,.8);backdrop-filter:blur(12px);padding:10px 18px;border-radius:999px;border:1px solid var(--line);font-size:.78rem;color:var(--muted)}
+  .map-legend span{display:flex;align-items:center;gap:5px}
+  .legend-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .legend-dot.hotel{background:var(--gold)}.legend-dot.restaurant{background:var(--ember)}.legend-dot.activity{background:var(--teal)}.legend-dot.transit{background:var(--sky)}
+  .section{padding:100px 24px;position:relative}
+  .section-header{text-align:center;margin-bottom:56px}
+  .section-header .day-num{font-family:'Readex Pro',sans-serif;font-size:13px;letter-spacing:.35em;color:var(--ember);margin-bottom:10px}
+  .section-header h2{font-family:'Cairo',sans-serif;font-weight:800;font-size:clamp(1.8rem,5vw,3.5rem)}
+  .section-header .mood{color:var(--muted);font-size:1rem;margin-top:6px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:var(--gap);max-width:1320px;margin:0 auto;justify-content:center;align-items:stretch}
+  .card{max-width:440px;position:relative;background:var(--glass);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.35),inset 0 1px 0 var(--glass-hi);transition:transform .5s cubic-bezier(.16,1,.3,1),box-shadow .5s ease,border-color .5s ease;cursor:default;display:flex;flex-direction:column}
+  .card:hover{transform:translateY(-10px);border-color:rgba(255,255,255,.18);box-shadow:0 28px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.2),0 0 0 1px var(--hover-glow,transparent)}
+  .card:hover .card-details-extra{max-height:200px;opacity:1;padding:0 24px 16px}
+  .card-img-wrap{position:relative;overflow:hidden}
+  .card-img{width:100%;height:200px;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+  .card:hover .card-img{transform:scale(1.08)}
+  .card-time-badge{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:6px;background:rgba(7,10,16,.82);backdrop-filter:blur(10px);padding:6px 14px;border-radius:999px;font-size:.75rem;font-weight:600;color:var(--ink);border:1px solid rgba(255,255,255,.12);z-index:2}
+  .card-time-badge .time-dot{width:7px;height:7px;border-radius:50%}
+  .card-time-badge.morning .time-dot{background:#fbbf24}.card-time-badge.afternoon .time-dot{background:var(--ember)}.card-time-badge.evening .time-dot{background:#a78bfa}.card-time-badge.night .time-dot{background:var(--navy)}
+  .card-type-badge{position:absolute;top:14px;left:14px;background:rgba(7,10,16,.82);backdrop-filter:blur(10px);padding:5px 10px;border-radius:999px;font-size:.85rem;border:1px solid rgba(255,255,255,.12);z-index:2}
+  .card-body{padding:22px 24px 0;flex:1;display:flex;flex-direction:column}
+  .card h3{font-family:'Cairo',sans-serif;font-weight:700;font-size:1.25rem;margin-bottom:4px;line-height:1.35}
+  .card .name-en{font-size:.78rem;color:var(--muted);margin-bottom:8px;font-family:'Readex Pro',sans-serif;direction:ltr;text-align:right}
+  .card p.desc{color:var(--muted);font-size:.85rem;line-height:1.75}
+  .card-rating-row{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:12px;transform:translateY(4px);opacity:.85;transition:transform .4s ease,opacity .4s ease}
+  .card:hover .card-rating-row{transform:translateY(0);opacity:1}
+  .stars{color:var(--gold);font-size:.82rem;letter-spacing:-2px;direction:ltr;display:inline-block}
+  .rating-num{font-family:'Readex Pro',sans-serif;font-size:.85rem;font-weight:600;color:var(--ink)}
+  .rating-count{font-size:.75rem;color:var(--muted)}
+  .google-badge{display:flex;align-items:center;gap:4px;font-size:.7rem;color:var(--muted);margin-right:auto}
+  .google-badge svg{width:14px;height:14px}
+  .card-details-extra{max-height:0;opacity:0;overflow:hidden;transition:max-height .5s cubic-bezier(.16,1,.3,1),opacity .35s ease,padding .5s ease;font-size:.8rem;color:var(--muted);line-height:1.8;border-top:1px solid transparent;padding:0 24px}
+  .card:hover .card-details-extra{border-top-color:var(--line)}
+  .card::after{content:'';position:absolute;bottom:0;left:24px;right:24px;height:3px;border-radius:6px 6px 0 0;transform-origin:right;transform:scaleX(0);transition:transform .5s cubic-bezier(.16,1,.3,1)}
+  .card:hover::after{transform:scaleX(1)}
+  .card.hotel{--hover-glow:rgba(212,168,83,.25)}.card.hotel::after{background:var(--gold)}
+  .card.restaurant{--hover-glow:rgba(232,117,58,.25)}.card.restaurant::after{background:var(--ember)}
+  .card.activity{--hover-glow:rgba(45,212,191,.25)}.card.activity::after{background:var(--teal)}
+  .card.flight{--hover-glow:rgba(96,165,250,.25)}.card.flight::after{background:var(--sky)}
+  .pill-row{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+  .pill{font-size:.7rem;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:var(--muted);transition:all .3s ease}
+  .card:hover .pill{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
+  .price-tag{margin-top:10px;font-family:'Readex Pro',sans-serif;font-size:.9rem;color:var(--ember);font-weight:600;direction:ltr;text-align:right}
+  .flight-section{max-width:1000px;margin:0 auto}
+  .flight-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:var(--gap);justify-content:center;max-width:900px;margin:0 auto}
+  .flight-route{display:flex;align-items:center;gap:8px;font-family:'Readex Pro',sans-serif;font-size:.95rem;font-weight:600;color:var(--ink);margin:8px 0;direction:ltr}
+  .flight-route .arrow{color:var(--sky);font-size:1.1rem}
+  .flight-route .code{font-size:.75rem;color:var(--muted)}
+  .flight-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+  .flight-meta-item{font-size:.78rem;color:var(--muted)}
+  .flight-meta-item strong{color:var(--ink);font-family:'Readex Pro',sans-serif}
+  .day-accordion{max-width:1320px;margin:0 auto}
+  .day-trigger{display:flex;align-items:center;gap:14px;width:100%;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:var(--radius);padding:24px 28px;cursor:pointer;color:var(--ink);font-family:'Cairo',sans-serif;font-size:1.3rem;font-weight:700;transition:all .4s ease;box-shadow:0 8px 28px rgba(0,0,0,.25);margin-bottom:4px}
+  .day-trigger:hover,.day-trigger.open{border-color:var(--ember);background:rgba(232,117,58,.06);box-shadow:0 12px 40px rgba(232,117,58,.12)}
+  .day-trigger .day-num-circle{min-width:48px;width:48px;height:48px;border-radius:50%;background:rgba(232,117,58,.12);display:flex;align-items:center;justify-content:center;font-family:'Readex Pro',sans-serif;font-size:1.15rem;color:var(--ember);flex-shrink:0;transition:all .4s ease}
+  .day-trigger.open .day-num-circle{background:var(--ember);color:var(--bg)}
+  .day-trigger .day-info{display:flex;flex-direction:column;text-align:right}
+  .day-trigger .day-subtitle{font-size:.75rem;color:var(--muted);font-weight:400;font-family:'Tajawal',sans-serif}
+  .day-trigger .arrow{margin-right:auto;font-size:1.1rem;transition:transform .4s ease;color:var(--ember)}
+  .day-trigger.open .arrow{transform:rotate(180deg)}
+  .day-panel{max-height:0;overflow:hidden;transition:max-height .6s cubic-bezier(.16,1,.3,1);margin-bottom:4px}
+  .day-panel.open{max-height:6000px}
+  .day-panel-inner{padding:26px;background:var(--glass);border:1px solid var(--line);border-top:none;border-radius:0 0 var(--radius) var(--radius);margin:0 8px;opacity:0;transform:translateY(-10px);transition:opacity .5s ease .15s,transform .5s ease .15s}
+  .day-panel.open .day-panel-inner{opacity:1;transform:translateY(0)}
+  .type-divider{display:flex;align-items:center;gap:10px;margin:28px 0 14px;padding:0 4px}
+  .type-divider:first-child{margin-top:0}
+  .type-divider .divider-line{flex:1;height:1px;background:var(--line)}
+  .type-divider .divider-label{font-size:.75rem;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .csv-btn{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:10px 22px;background:rgba(232,117,58,.1);border:1px solid rgba(232,117,58,.3);border-radius:999px;color:var(--ember);font-family:'Tajawal',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .3s ease}
+  .csv-btn:hover{background:rgba(232,117,58,.2);border-color:var(--ember);box-shadow:0 0 20px rgba(232,117,58,.15)}
+  .budget{max-width:600px;margin:60px auto 0;background:var(--glass);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid var(--line);border-radius:var(--radius);padding:34px;box-shadow:0 8px 32px rgba(0,0,0,.25),inset 0 1px 0 var(--glass-hi)}
+  .budget .row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .budget .row:last-child{border-bottom:none;font-weight:800;color:var(--ember);font-family:'Readex Pro',sans-serif;font-size:1.2rem;padding-top:16px;margin-top:4px;border-top:1px solid rgba(255,255,255,.12)}
+  .budget .row .amt{font-family:'Readex Pro',sans-serif;direction:ltr}
+  .footer{text-align:center;padding:80px 24px;border-top:1px solid var(--line)}
+  .footer h4{font-family:'Cairo',sans-serif;font-weight:900;font-size:clamp(1.8rem,5vw,3.5rem);margin-bottom:10px}
+  .footer p{color:var(--muted);font-size:1rem}
+  .downloads-row{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:28px}
+  .csv-btn.all{font-size:.95rem;padding:12px 28px}
+  .leaflet-container{background:var(--bg2)}
+  .leaflet-control-zoom a{background:rgba(7,10,16,.85)!important;color:var(--ink)!important;border-color:var(--line)!important}
+  .leaflet-popup-content-wrapper{background:rgba(13,18,34,.95)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:14px!important;backdrop-filter:blur(16px)}
+  .leaflet-popup-tip{background:rgba(13,18,34,.95)!important}
+  .leaflet-popup-content{font-family:'Tajawal',sans-serif;font-size:.9rem;margin:10px 14px;line-height:1.5}
+  .leaflet-popup-content strong{color:var(--ember)}
+  .leaflet-popup-content .pop-type{font-size:.75rem;color:var(--muted)}
+  .reveal{will-change:transform,opacity}
+  @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}.card:hover .card-img{transform:none}.card:hover .card-details-extra{max-height:none;opacity:1;padding:0 24px 16px}.progress{display:none}.day-panel{transition:none}}
+  @media(prefers-reduced-transparency:reduce){.card,.budget,.day-trigger,.day-panel-inner{background:rgba(14,18,28,.94);backdrop-filter:none;-webkit-backdrop-filter:none}}
+  @media(max-width:768px){.cards{grid-template-columns:1fr}.flight-cards{grid-template-columns:1fr}.day-trigger{font-size:1.05rem;padding:16px 18px}.map-legend{font-size:.68rem;gap:8px;padding:8px 14px}}
+</style>
+</head>
+<body>
+<div class="progress"></div>
+<nav class="topnav"><div class="logo">رِحـ<span>لة</span></div><div><a href="#flights">الطيران</a><a href="#days">اليومين</a><a href="#budget">الميزانية</a><a href="#downloads">تحميل</a></div></nav>
+<div style="position:relative"><div id="map-hero"></div><div class="map-overlay"><div class="badge">الجمهورية التركية</div><h1>إس<span class="accent">طن</span>بول</h1><p class="sub">يومين · ١٠ محطات · تاريخ · مضيق · مطاعم · أسواق</p></div><div class="map-legend"><span><span class="legend-dot hotel"></span>فنادق</span><span><span class="legend-dot restaurant"></span>مطاعم</span><span><span class="legend-dot activity"></span>أنشطة</span><span><span class="legend-dot transit"></span>طيران</span></div></div>
+<section class="section" id="flights"><div class="section-header reveal"><div class="day-num">الوصول والمغادرة</div><h2>رحلات الطيران</h2><p class="mood">الرياض ⇄ إسطنبول · رحلة مباشرة</p></div><div class="flight-section"><div class="flight-cards" id="flightCards"></div></div></section>
+<section class="section" id="days"><div class="section-header reveal"><div class="day-num">خطة الويكند</div><h2>يوم السبت + يوم الأحد</h2><p class="mood">اضغط على اليوم لعرض التفاصيل</p></div><div class="day-accordion" id="accordionRoot"></div></section>
+<section class="section" id="budget"><div class="section-header reveal"><div class="day-num">الميزانية</div><h2>التكلفة التقديرية</h2><p class="mood">للشخص الواحد · ويكند اقتصادي ممتع</p></div><div class="budget reveal">
+<div class="row"><span>تذاكر الطيران (ذهاب وعودة)</span><span class="amt">١,٠٠٠ ﷼</span></div>
+<div class="row"><span>الفندق (ليلة واحدة)</span><span class="amt">٣٥٠ ﷼</span></div>
+<div class="row"><span>الطعام والمشروبات</span><span class="amt">٣٠٠ ﷼</span></div>
+<div class="row"><span>المواصلات (ترام + تاكسي)</span><span class="amt">١٥٠ ﷼</span></div>
+<div class="row"><span>الأنشطة والجولات</span><span class="amt">٢٠٠ ﷼</span></div>
+<div class="row"><span>المجموع</span><span class="amt">٢,٠٠٠ ﷼</span></div>
+</div></section>
+<footer class="footer" id="downloads"><h4 class="reveal">إسطنبول — حيث تلتقي قارتان</h4><p class="reveal">حمّل ملف CSV وارفعه على Google My Maps</p><div class="downloads-row reveal"><button class="csv-btn all" onclick="downloadAllCSV()">📥 تحميل CSV كامل الرحلة</button></div><p style="color:var(--muted);margin-top:24px;font-size:0.8rem" class="reveal">Leaflet · GSAP · Glassmorphism · ويكيبيديا</p></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const FLIGHTS=[{type:'flight',day:1,direction:'arrival',airline:'طيران ناس',flightNo:'XY 259',fromCity:'الرياض',fromCode:'RUH',toCity:'إسطنبول',toCode:'SAW',depDate:'السبت',depTime:'٠٩:٠٠ ص',arrTime:'١٣:١٥ م',terminal:'صالة ٣',duration:'٤ ساعات و ١٥ دقيقة',travelClass:'الدرجة السياحية',desc:'رحلة مباشرة من الرياض إلى مطار صبيحة الدولي — مدة الرحلة ٤ ساعات',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Historical_peninsula_and_modern_skyline_of_Istanbul.jpg/960px-Historical_peninsula_and_modern_skyline_of_Istanbul.jpg',pills:['مباشرة','اقتصادية','وجبة خفيفة'],lat:40.898,lng:29.309,rating:4.0,ratingCount:2100},{type:'flight',day:2,direction:'departure',airline:'طيران ناس',flightNo:'XY 260',fromCity:'إسطنبول',fromCode:'SAW',toCity:'الرياض',toCode:'RUH',depDate:'الأحد',depTime:'٢٢:٠٠ م',arrTime:'٠٢:١٥ ص',terminal:'صالة ١',duration:'٤ ساعات و ١٥ دقيقة',travelClass:'الدرجة السياحية',desc:'رحلة العودة — توصل الرياض بعد منتصف الليل',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Historical_peninsula_and_modern_skyline_of_Istanbul.jpg/960px-Historical_peninsula_and_modern_skyline_of_Istanbul.jpg',pills:['مباشرة','اقتصادية','ليلية'],lat:24.9578,lng:46.6989,rating:4.0,ratingCount:2100}];
+const DAYS=[{num:1,title:'السبت — السلطان أحمد والمضيق',mood:'قلب إسطنبول التاريخي'},{num:2,title:'الأحد — غلطة والبوسفور والوداع',mood:'بين أوروبا وآسيا'}];
+const TYPE_COLORS={hotel:'#d4a853',restaurant:'#e8753a',activity:'#2dd4bf',transit:'#8890ad',flight:'#60a5fa'};
+const TYPE_EMOJI={hotel:'🏨',restaurant:'🍽️',activity:'🎯',transit:'🚗',flight:'✈️'};
+const TYPE_LABEL={hotel:'فندق',restaurant:'مطعم',activity:'نشاط',transit:'مواصلات',flight:'طيران'};
+const MARKERS=[
+{id:'d1h',day:1,type:'hotel',time:'مساءً',timeClass:'evening',name:'فندق إمبيوروم — السلطان أحمد',nameEn:'Emporium Hotel Sultanahmet',lat:41.005,lng:28.976,desc:'تسجيل الدخول — موقع مثالي في قلب السلطان أحمد · غرف نظيفة · تراس · إفطار تركي · ٣ دقائق مشي للجامع الأزرق',price:'٣٥٠ ﷼ / ليلة',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Historical_peninsula_and_modern_skyline_of_Istanbul.jpg/960px-Historical_peninsula_and_modern_skyline_of_Istanbul.jpg',pills:['مركزي','إفطار تركي','تراس','واي فاي'],rating:4.3,ratingCount:1250,hotelStars:3,extraDetails:'إفطار تركي على التراس · إطلالة على المسجد الأزرق · خدمة نقل المطار · واي فاي مجاني · مكتب استقبال ٢٤ ساعة',amenities:['واي فاي','إفطار','تراس','تكييف','نقل مطار','استقبال ٢٤ س']},
+{id:'d1a1',day:1,type:'activity',time:'ظهرًا',timeClass:'afternoon',name:'الجامع الأزرق — السلطان أحمد',nameEn:'Blue Mosque — Sultan Ahmed',lat:41.0054,lng:28.9768,desc:'تحفة معمارية عثمانية بـ ٦ مآذن و٢٠ ألف بلاطة إزنيق زرقاء · دخول مجاني · أقدم مسجد في إسطنبول من القرن الـ١٧',price:'الدخول: مجاني',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Historical_peninsula_and_modern_skyline_of_Istanbul.jpg/960px-Historical_peninsula_and_modern_skyline_of_Istanbul.jpg',pills:['مسجد','عثماني','أيقوني','مجاني'],rating:4.8,ratingCount:48200,duration:'٤٥ دقيقة',bestTime:'قبل الظهر (١٠-١٢ ص)',extraDetails:'٦ مآذن فريدة · ٢٦٠ نافذة · سجاد الصلاة الأحمر · بلاط إزنيق الأزرق · ساحة السلطان أحمد'},
+{id:'d1a2',day:1,type:'activity',time:'ظهرًا',timeClass:'afternoon',name:'آيا صوفيا — الجامع الكبير',nameEn:'Hagia Sophia Grand Mosque',lat:41.0086,lng:28.9802,desc:'أعجوبة العالم — كنيسة ٥٣٧م تحولت لمسجد · قبة ضخمة ٣١ متر · فسيفساء بيزنطية ذهبية · لوحات خط عربي عملاقة',price:'الدخول: مجاني',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Hagia_Sophia_%28228968325%29.jpeg/960px-Hagia_Sophia_%28228968325%29.jpeg',pills:['يونسكو','تاريخ','أيقوني','مجاني'],rating:4.8,ratingCount:56000,duration:'١-١.٥ ساعة',bestTime:'الصباح الباكر (٩-١٠ ص)',extraDetails:'قبة ٣١ متر · فسيفساء المسيح والعذراء · ألواح خط عربي · ١٥٠٠ سنة من التاريخ · مقام السلطان'},
+{id:'d1a3',day:1,type:'activity',time:'ظهرًا',timeClass:'afternoon',name:'صهريج البازيليك — القصر المغمور',nameEn:'Basilica Cistern',lat:41.0084,lng:28.9779,desc:'خزان مياه بيزنطي تحت الأرض — ٣٣٦ عمود رخامي، أعمدة ميدوسا المقلوبة، إضاءة ساحرة، موسيقى كلاسيكية',price:'الدخول: ٨٠ ﷼',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Hagia_Sophia_%28228968325%29.jpeg/960px-Hagia_Sophia_%28228968325%29.jpeg',pills:['تحت الأرض','بيزنطي','فريد','إضاءة'],rating:4.6,ratingCount:31000,duration:'٤٥ دقيقة',bestTime:'العصر (٢-٤ م)',extraDetails:'٣٣٦ عمود · رأس ميدوسا المقلوب · إضاءة ملونة · موسيقى كلاسيكية · أسماك الكارب · درجة حرارة باردة'},
+{id:'d1a4',day:1,type:'activity',time:'عصرًا',timeClass:'evening',name:'السوق الكبير — غراند بازار',nameEn:'Grand Bazaar — Kapalıçarşı',lat:41.0106,lng:28.9682,desc:'أقدم مركز تسوق في العالم — ٤٠٠٠ دكان في متاهة مسقوفة: سجاد تركي، ذهب، جلد، بهارات، سيراميك، تحف',price:'الدخول: مجاني',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Istanbul_asv2021-11_img41_Grand_Bazaar.jpg/960px-Istanbul_asv2021-11_img41_Grand_Bazaar.jpg',pills:['تسوق','تاريخ','سجاد','ذهب'],rating:4.5,ratingCount:68000,duration:'١-٢ ساعة',bestTime:'العصر (٣-٥ م)',extraDetails:'٦١ شارع مسقوف · ٤٠٠٠ محل · سجاد تركي يدوي · ذهب ومجوهرات · جلد · سيراميك · فوانيس · بهارات'},
+{id:'d1r',day:1,type:'restaurant',time:'مساءً',timeClass:'evening',name:'مطعم حمدي — إمينونو',nameEn:'Hamdi Restaurant — Eminönü',lat:41.0169,lng:28.9687,desc:'أشهر مطعم كباب في إسطنبول — إطلالة على المضيق والجامع الجديد · كباب أضنة، لحم بعجين، مقبلات تركية',price:'~١٢٠ ﷼ للشخص',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Spice_Bazaar_Istanbul_Feb_2020%2C_img_2.jpg/960px-Spice_Bazaar_Istanbul_Feb_2020%2C_img_2.jpg',pills:['كباب','إطلالة مضيق','تركي','مشاوي'],rating:4.4,ratingCount:8900,cuisineType:'مطبخ تركي تقليدي',priceLevel:'$$',extraDetails:'إطلالة بانورامية على القرن الذهبي · كباب إسكندر · لحم بعجين · كباب أورفا · كنافة عثمانية'},
+{id:'d2a1',day:2,type:'activity',time:'صباحًا',timeClass:'morning',name:'رحلة البوسفور — بين قارتين',nameEn:'Bosphorus Cruise',lat:41.017,lng:28.972,desc:'رحلة قارب ٩٠ دقيقة في مضيق البوسفور — قصور عثمانية، جسر البوسفور، قلاع، فيلات على الماء، أوروبا يمين وآسيا يسار',price:'التذكرة: ٦٠ ﷼',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Historical_peninsula_and_modern_skyline_of_Istanbul.jpg/960px-Historical_peninsula_and_modern_skyline_of_Istanbul.jpg',pills:['مضيق','قارب','مناظر','قارتان'],rating:4.7,ratingCount:25000,duration:'١.٥ ساعة',bestTime:'الصباح (١٠-١١:٣٠ ص)',extraDetails:'قصر دولمة بهجة · قلعة روملي حصار · جسر البوسفور · فيلات يالي العثمانية · برج العذراء · شاي تركي على القارب'},
+{id:'d2a2',day:2,type:'activity',time:'ظهرًا',timeClass:'afternoon',name:'برج غلطة — بانوراما ٣٦٠°',nameEn:'Galata Tower',lat:41.0256,lng:28.9741,desc:'برج جنوة من القرن الـ١٤ بارتفاع ٦٧ متر — أفضل إطلالة بانورامية على إسطنبول والمضيق والقرن الذهبي',price:'الدخول: ٧٠ ﷼',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Galata_tower_01_23.jpg/960px-Galata_tower_01_23.jpg',pills:['إطلالة','تاريخ','برج','تصوير'],rating:4.6,ratingCount:32000,duration:'٤٥ دقيقة',bestTime:'الظهر (١٢-٢ م)',extraDetails:'إطلالة ٣٦٠° على إسطنبول · منصة مراقبة · متحف صغير · مقهى في الطابق العلوي · مصعد'},
+{id:'d2a3',day:2,type:'activity',time:'عصرًا',timeClass:'evening',name:'شارع الاستقلال — تقسيم',nameEn:'Istiklal Avenue — Taksim',lat:41.035,lng:28.980,desc:'أشهر شارع في تركيا — ترام حنين أحمر، محلات عالمية، مقاهي، فنانون شوارع، مبنى الزهور (جيجك باساج)',price:'',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Galata_tower_01_23.jpg/960px-Galata_tower_01_23.jpg',pills:['تسوق','مقاهي','ترام','حيوية'],rating:4.6,ratingCount:41000,duration:'١-٢ ساعة',bestTime:'العصر (٣-٥ م)',extraDetails:'ترام الحنين الأحمر · مبنى الزهور التاريخي · كنيسة سانت أنطونيو · مقاهي ومطاعم · آيس كريم ماراش · فنانون'},
+{id:'d2r',day:2,type:'restaurant',time:'مساءً',timeClass:'evening',name:'مقهى مندريس — شاي وكنافة',nameEn:'Menderes Çay Bahçesi',lat:41.016,lng:28.970,desc:'وجبة الوداع — شاي تركي في كأس التوليب، كنافة عثمانية بالجبنة، سيميت (كعك السمسم)، بوظة تركية قبل التوجه للمطار',price:'~٥٠ ﷼ للشخص',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Spice_Bazaar_Istanbul_Feb_2020%2C_img_2.jpg/960px-Spice_Bazaar_Istanbul_Feb_2020%2C_img_2.jpg',pills:['شاي','كنافة','وداع','تركي'],rating:4.4,ratingCount:1400,cuisineType:'مقهى تركي تقليدي',priceLevel:'$',extraDetails:'شاي في كأس التوليب · كنافة بالجبنة · سيميت · بوظة تركية · إطلالة على المضيق · أجواء شعبية'}
+];
+const ALL_MAP_ITEMS=[...FLIGHTS,...MARKERS];
+const arabicNums=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+function toArabicNum(n){return String(n).split('').map(c=>arabicNums[c]||c).join('')}
+function buildStars(r){const f=Math.floor(r),h=r%1>=0.5?1:0;return'★'.repeat(f)+(h?'½':'')+'☆'.repeat(5-f-h)}
+const fr=document.getElementById('flightCards');
+FLIGHTS.forEach(f=>{const a=f.direction==='arrival'?'🛬 وصول':'🛫 مغادرة';fr.insertAdjacentHTML('beforeend',`<div class="card flight reveal"><div class="card-img-wrap"><img class="card-img" src="${f.img}" alt="${f.airline}" loading="lazy"><span class="card-time-badge night"><span class="time-dot"></span>${f.depDate}</span><span class="card-type-badge">${a}</span></div><div class="card-body"><h3>${f.airline}</h3><div class="name-en">${f.flightNo} · ${f.duration}</div><div class="flight-route"><span>${f.fromCity} <span class="code">${f.fromCode}</span></span><span class="arrow">→</span><span>${f.toCity} <span class="code">${f.toCode}</span></span></div><div class="flight-meta"><div class="flight-meta-item">🕐 الإقلاع: <strong>${f.depTime}</strong></div><div class="flight-meta-item">🕐 الوصول: <strong>${f.arrTime}</strong></div><div class="flight-meta-item">🚪 <strong>${f.terminal}</strong></div><div class="flight-meta-item">💺 <strong>${f.travelClass}</strong></div></div><p class="desc" style="margin-top:8px">${f.desc}</p><div class="pill-row">${f.pills.map(p=>`<span class="pill">${p}</span>`).join('')}</div><div class="card-rating-row"><span class="stars" style="font-size:.88rem">${buildStars(f.rating)}</span><span class="rating-num">${f.rating}</span><span class="rating-count">(${f.ratingCount.toLocaleString('en-US')})</span><span class="google-badge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Google</span></div></div><div class="card-details-extra">${f.extraDetails||''}</div></div>`)});
+const map=L.map('map-hero',{zoomControl:true,attributionControl:false}).setView([41.015,28.98],13);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);
+ALL_MAP_ITEMS.forEach(m=>{const icon=L.divIcon({html:`<div style="background:${TYPE_COLORS[m.type]};width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 10px rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.3)">${TYPE_EMOJI[m.type]}</div>`,iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-14],className:''});const mk=L.marker([m.lat,m.lng],{icon}).addTo(map);mk.bindPopup(`<strong>${m.name}</strong><div class="pop-type">${m.desc||''}</div><div class="pop-type" style="margin-top:4px">اليوم ${toArabicNum(m.day||'')} · ${TYPE_LABEL[m.type]} · ${m.price||''}</div>`)});
+const g=L.featureGroup(ALL_MAP_ITEMS.map(m=>L.marker([m.lat,m.lng])));map.fitBounds(g.getBounds().pad(.1));
+const root=document.getElementById('accordionRoot');
+DAYS.forEach(day=>{const markers=MARKERS.filter(m=>m.day===day.num);const types=['hotel','restaurant','activity'];const grouped={};types.forEach(t=>{grouped[t]=markers.filter(m=>m.type===t)});let cardsHTML='';types.forEach(t=>{const items=grouped[t];if(!items.length)return;if(cardsHTML)cardsHTML+=`<div class="type-divider"><div class="divider-line"></div><span class="divider-label">${TYPE_EMOJI[t]} ${TYPE_LABEL[t]}</span><div class="divider-line"></div></div>`;cardsHTML+=`<div class="cards">`;items.forEach(m=>{const te={morning:'🌅',afternoon:'☀️',evening:'🌇',night:'🌙'};const tl={morning:'صباحاً',afternoon:'ظهراً',evening:'مساءً',night:'ليلاً'};cardsHTML+=`<div class="card ${m.type}"><div class="card-img-wrap"><img class="card-img" src="${m.img}" alt="${m.name}" loading="lazy"><span class="card-time-badge ${m.timeClass||'afternoon'}"><span class="time-dot"></span>${te[m.timeClass]||''} ${tl[m.timeClass]||m.time||''}</span><span class="card-type-badge">${TYPE_EMOJI[m.type]}</span></div><div class="card-body"><h3>${m.name}</h3><div class="name-en">${m.nameEn||''}</div><p class="desc">${m.desc}</p><div class="pill-row">${(m.pills||[]).map(p=>`<span class="pill">${p}</span>`).join('')}</div>${m.price?`<div class="price-tag">${m.price}</div>`:''}<div class="card-rating-row"><span class="stars">${buildStars(m.rating||0)}</span><span class="rating-num">${m.rating||''}</span><span class="rating-count">(${(m.ratingCount||0).toLocaleString('en-US')})</span><span class="google-badge"><svg viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Google</span></div></div><div class="card-details-extra">${m.extraDetails||''}${m.amenities?'<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">'+m.amenities.map(a=>'<span style="font-size:.72rem;padding:3px 10px;border-radius:999px;background:rgba(232,117,58,.1);border:1px solid rgba(232,117,58,.2);color:var(--ember)">✓ '+a+'</span>').join('')+'</div>':''}${m.cuisineType?'<div style="margin-top:4px">🍳 المطبخ: '+m.cuisineType+' · 💰 '+m.priceLevel+'</div>':''}${m.duration?'<div style="margin-top:4px">⏱ المدة: '+m.duration+' · 🕐 أفضل وقت: '+m.bestTime+'</div>':''}</div></div>`});cardsHTML+=`</div>`});const hc=grouped.hotel.length,rc=grouped.restaurant.length,ac=grouped.activity.length;root.insertAdjacentHTML('beforeend',`<button class="day-trigger reveal" onclick="toggleDay(this)" data-day="${day.num}"><span class="day-num-circle">${toArabicNum(day.num)}</span><span class="day-info"><span>${day.title}</span><span class="day-subtitle">${hc>0?`🏨 ${hc} `:''}${rc>0?`🍽️ ${rc} `:''}${ac>0?`🎯 ${ac} `:''}· ${day.mood}</span></span><span class="arrow">◀</span></button><div class="day-panel"><div class="day-panel-inner"><p style="color:var(--muted);font-size:.9rem;margin-bottom:6px">${day.mood}</p>${cardsHTML}<button class="csv-btn" onclick="downloadDayCSV(${day.num})">📥 تحميل CSV لليوم ${toArabicNum(day.num)}</button></div></div>`)});
+function toggleDay(btn){const panel=btn.nextElementSibling;const isOpen=btn.classList.contains('open');document.querySelectorAll('.day-trigger.open').forEach(other=>{if(other!==btn){other.classList.remove('open');const p=other.nextElementSibling;if(p)p.classList.remove('open')}});if(isOpen){btn.classList.remove('open');panel.classList.remove('open')}else{btn.classList.add('open');panel.classList.add('open');setTimeout(()=>btn.scrollIntoView({behavior:'smooth',block:'start'}),100);setTimeout(()=>ScrollTrigger.refresh(),650)}}
+function csvEscape(val){if(val==null)return'';const s=String(val);if(!s.includes(',')&&!s.includes('"')&&!s.includes('\n'))return s;return'"'+s.replace(/"/g,'""')+'"'}
+function generateCSV(markers){let csv='Day,Name,Latitude,Longitude,Description,Type,Time\n';markers.forEach(m=>{const tl2={morning:'صباحاً',afternoon:'ظهراً',evening:'مساءً',night:'ليلاً'};csv+=`${csvEscape(`اليوم ${m.day}`)},${csvEscape(`${m.name}${m.nameEn?' ('+m.nameEn+')':''}`)},${m.lat},${m.lng},${csvEscape(`${m.desc||''} ${m.price||''}`.trim())},${csvEscape(TYPE_LABEL[m.type]||m.type||'')},${csvEscape(tl2[m.timeClass]||m.time||'')}\n`});return csv}
+function downloadCSV(csv,filename){const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)}
+function downloadDayCSV(dn){downloadCSV(generateCSV(MARKERS.filter(m=>m.day===dn)),`istanbul-day-${dn}.csv`)}
+function downloadAllCSV(){downloadCSV(generateCSV(MARKERS),'istanbul-all-days.csv')}
+gsap.registerPlugin(ScrollTrigger);
+gsap.to('.progress',{scaleX:1,ease:'none',scrollTrigger:{trigger:'body',start:'top top',end:'bottom bottom',scrub:.3}});
+const heroTL=gsap.timeline({defaults:{ease:'power4.out'}});heroTL.from('.map-overlay .badge',{y:30,opacity:0,duration:.7}).from('.map-overlay h1',{y:40,opacity:0,scale:.9,duration:1,ease:'power3.out'},'=-.3').from('.map-overlay .sub',{y:20,opacity:0,duration:.6},'=-.4').from('.map-legend',{y:12,opacity:0,duration:.5},'=-.2');
+gsap.utils.toArray('.reveal').forEach(el=>{gsap.from(el,{y:60,opacity:0,duration:.85,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 85%',toggleActions:'play none none reverse'}})});
+const obs=new MutationObserver(()=>{document.querySelectorAll('.day-panel.open .cards').forEach(grid=>{const cards=grid.querySelectorAll('.card');if(cards.length&&!cards[0].dataset.animated){cards.forEach(c=>c.dataset.animated='1');gsap.from(cards,{y:60,opacity:0,scale:.94,duration:.6,stagger:.1,ease:'back.out(1.5)'})}});document.querySelectorAll('#flightCards .card').forEach((card,i)=>{if(!card.dataset.animated){card.dataset.animated='1';gsap.from(card,{y:50,opacity:0,scale:.95,duration:.5,delay:i*.12,ease:'back.out(1.3)',scrollTrigger:{trigger:card,start:'top 88%',toggleActions:'play none none reverse'}})}})});obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+gsap.from('.budget .row',{x:-24,opacity:0,duration:.35,stagger:.06,ease:'power2.out',scrollTrigger:{trigger:'.budget',start:'top 84%',toggleActions:'play none none reverse'}});
+gsap.from('.footer h4',{y:40,opacity:0,duration:.8,ease:'power3.out',scrollTrigger:{trigger:'.footer',start:'top 85%',toggleActions:'play none none reverse'}});
+gsap.from('.footer p',{y:20,opacity:0,duration:.6,stagger:.1,ease:'power3.out',scrollTrigger:{trigger:'.footer',start:'top 82%',toggleActions:'play none none reverse'}});
+if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){ScrollTrigger.getAll().forEach(st=>st.kill());gsap.globalTimeline.clear()}
+setTimeout(()=>{const first=document.querySelector('.day-trigger');if(first)toggleDay(first)},800);
+document.fonts.ready.then(()=>{ScrollTrigger.refresh();window.__ready=true});
+console.log('🗺️ إسطنبول · ويكند يومين · السبت والأحد');
+</script>
+</body>
+</html>
